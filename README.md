@@ -1,22 +1,33 @@
 # dsh-kgma-to-mp3 · 酷狗 KGMA 拖入即转 MP3
 
-DeepSeek Harness（DSH）插件：把酷狗加密音频 `.kgma`（也支持 `.kgm`、`.kgg`）拖进对话窗口，插件在本机自动解密并转成 **320 kbps CBR MP3**，随即触发浏览器下载，同时在当前会话工作区的 `kgma-mp3/` 保存一份。
+DeepSeek Harness（DSH）插件：把酷狗加密音频 `.kgma`（也支持 `.kgm`、`.kgg`）拖进对话窗口，插件在本机自动解密并转成 **320 kbps CBR MP3**。默认触发浏览器下载并在当前会话工作区的 `kgma-mp3/` 保存一份；也可以选择一个固定的保存文件夹，之后成功转换的文件会直接保存在那里。
 
 插件附带 Windows x64 FFmpeg 和纯 WASM 酷狗解密器，装好后无需另行安装 ffmpeg、Python 或 Node 包。
 
 ## 安装
 
 - npm（推荐）：在 DSH 插件页安装，或执行 `dsh plugin --profile <你的 profile> add dsh-kgma-to-mp3`。包页：https://www.npmjs.com/package/dsh-kgma-to-mp3
-- 本地目录：在 DSH 的 **Plugins → Add plugin** 中选择 `dsh-kgma-to-mp3` 目录；也可以解压 `dsh-kgma-to-mp3-1.0.0.zip` 后选择解压出的目录。
+- 本地目录：在 DSH 的 **Plugins → Add plugin** 中选择 `dsh-kgma-to-mp3` 目录；也可以解压 Release 中的 `dsh-kgma-to-mp3-1.1.0.zip` 后选择解压出的目录。
 
 ## 使用
 
 1. 确认 **KGMA 转 MP3** 插件已启用。
 2. 打开任意已有对话，把 `.kgma` 文件从资源管理器拖到对话窗口**任意位置**。输入框下方的 `拖入 KGMA 即可转 MP3` 提示出现时表示插件就绪。
-3. 转换时显示上传进度与「正在解密并转码为 MP3」；完成后会自动下载 MP3，并显示来源格式、文件大小及「再次下载」按钮。
+3. 转换时显示上传进度与「正在解密并转码为 MP3」；完成后显示来源格式、文件大小和保存位置。默认会自动下载 MP3；设置固定保存文件夹后则直接写入该文件夹。
 4. 也可以点击输入框下方的提示选择文件；转换过程中可点该任务的 × 取消，失败的任务可点「重试」，提示会一直保留，方便继续添加文件。一次拖入多个文件会逐个处理。
 
-转换前后都不会改动原文件。完成后会请求浏览器开始下载；若浏览器拦截自动下载，点结果行上的「再次下载」即可。
+转换前后都不会改动原文件。默认模式下会请求浏览器开始下载；若浏览器拦截自动下载，点结果行上的「再次下载」即可。设置保存文件夹后不再自动请求浏览器下载，但仍可按结果行上的「浏览器下载」手动下载一份。
+
+## 保存位置
+
+输入框下方的「保存位置」一行可以指定以后转换文件的存放文件夹：
+
+- 点「选择位置…」会打开系统文件夹选择器。选择一次后，以后拖入或点选成功转换的 MP3 都直接保存到该文件夹，**不再自动触发浏览器下载**。
+- 所选文件夹里的同名文件不会被覆盖，会自动编号为 `歌曲名 (2).mp3`、`歌曲名 (3).mp3`。
+- 点「更改…」可换文件夹；点「恢复默认」则回到「浏览器下载 + 工作区 kgma-mp3/」。
+- 原生选择器不可用或远程连接时，可点「手动输入」填写绝对路径。
+- 选择保存在 DSH 用户目录的 `kgma-to-mp3/settings.json`，重启 DSH 和升级插件后仍保留。
+- `kgma_to_mp3` 工具未传 `output_path` 时也会优先写到这里，且默认不会覆盖已有文件。
 
 ## 支持的歌曲与格式
 
@@ -36,8 +47,9 @@ DeepSeek Harness（DSH）插件：把酷狗加密音频 `.kgma`（也支持 `.kg
 
 ## 输入/输出位置
 
-- 浏览器：转换成功后自动下载，文件名由源文件名生成（如 `歌曲名.kgma` → `歌曲名.mp3`）。
-- 工作区：Host 还会把同一份 MP3 写到当前会话工作目录下的 `kgma-mp3/<文件名>.mp3`，结果显示该绝对路径。
+- 未设置保存位置（默认）：浏览器：转换成功后自动下载，文件名由源文件名生成（如 `歌曲名.kgma` → `歌曲名.mp3`）。
+- 未设置保存位置（默认）：Host 还会把同一份 MP3 写到当前会话工作目录下的 `kgma-mp3/<文件名>.mp3`，结果显示该绝对路径。
+- 已设置保存位置：Host 直接写到所选文件夹，不再自动浏览器下载，也不写工作区；结果行仍提供手动「浏览器下载」。
 - 不写回、不改名、不删除原始 `.kgma`。
 
 ## 给智能体的工具
@@ -47,7 +59,7 @@ DeepSeek Harness（DSH）插件：把酷狗加密音频 `.kgma`（也支持 `.kg
 | 参数 | 必填 | 说明 |
 |---|---|---|
 | `input_path` | 是 | 输入 KGMA/KGM/KGG 的本地路径（相对路径按当前会话工作目录解析）。 |
-| `output_path` | 否 | 输出 MP3 路径；省略时写到输入文件旁边的同名 `.mp3`。 |
+| `output_path` | 否 | 输出 MP3 路径；省略时优先写到已选保存位置（不覆盖重名文件），否则写到输入文件旁边的同名 `.mp3`。 |
 | `overwrite` | 否 | 目标已存在时是否覆盖，默认 `false`。 |
 
 它与拖入 UI 共用同一套 `lib/convert.js` 转换核心。
@@ -60,12 +72,14 @@ DeepSeek Harness（DSH）插件：把酷狗加密音频 `.kgma`（也支持 `.kg
 | `DSH_KGMA_FFMPEG` | 指定 FFmpeg 可执行文件路径（默认 Windows x64 用内置的 `bin/ffmpeg-win32-x64.exe.gz`，首次使用时解压并校验到 `.work/bin/`）。 |
 | `DSH_KGMA_MAX_BYTES` | 上传大小上限（字节），默认 512 MiB。 |
 | `DSH_KGMA_TMPDIR` | 转码临时工作目录；默认插件目录下的 `.work/`。 |
+| `DSH_KGMA_SETTINGS_FILE` | 覆盖保存位置状态文件路径（测试/高级用途）；默认 DSH 用户目录下 `kgma-to-mp3/settings.json`。 |
 
 ## 实现说明
 
 ```
-index.js              Host：认证流式路由 /api/kgma-to-mp3/convert、kgma_to_mp3 工具
-client.js             Client：把「拖入 KGMA 即可转 MP3」注册到 conversation.composer.dock
+index.js              Host：转换路由、保存位置路由、kgma_to_mp3 工具
+client.js             Client：拖入提示、进度/结果、保存位置选择，注册到 conversation.composer.dock
+lib/save-location.js  保存位置的持久化、校验与安全写入
 lib/decrypt.js        UMC WASM 解密，支持旧版 KGMA/KGM 头及 v5（本地 eKey）
 lib/kugou-keydb.js    KGMusicV3.db 内存解密、ShareFileItems eKey 查询、mtime 缓存
 lib/ffmpeg.js         内置 FFmpeg 调用、320 kbps CBR、标签/封面、WAV/FLAC 等转码
@@ -80,8 +94,7 @@ Client 在 document 的 capture 阶段只听 `.kgma/.kgm/.kgg` 的 drop，命中
 ## 开发与验证
 
 ```sh
-node --check index.js
-node --check client.js
+npm test
 node tests/smoke.mjs "<任意 .kgma / .kgg 文件路径>"
 ```
 

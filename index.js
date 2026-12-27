@@ -1,8 +1,8 @@
 /**
  * KGMA → MP3 — Host half.
  *
- * Registers one authenticated, streaming exact-fetch route used by the drag UI
- * and one agent tool for ordinary path-based requests. All conversion happens
+ * Registers authenticated exact-fetch routes for the drag UI and its save
+ * destination, plus one agent tool for path-based requests. All conversion happens
  * locally; uploads are processed in memory and are never sent to a third party.
  */
 import fsp from 'node:fs/promises'
@@ -11,11 +11,13 @@ import os from 'node:os'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { convertKugouToMp3, KgmaError } from './lib/convert.js'
 import { isKgmaFileName, mp3FileName, siblingMp3Path } from './lib/naming.js'
+import { readSaveLocation, setSaveLocation, clearSaveLocation, saveMp3WithUniqueName, nextAvailableMp3Path } from './lib/save-location.js'
 
 export const name = 'kgma-to-mp3'
 export const inject = ['connection', 'tools']
 
 export const ROUTE = '/api/kgma-to-mp3/convert'
+export const SAVE_LOCATION_ROUTE = '/api/kgma-to-mp3/save-location'
 const OUTPUT_DIR = 'kgma-mp3'
 const FRAME_LIMIT = 512 * 1024 * 1024
 
@@ -31,7 +33,7 @@ function jsonResponse(status, body) {
   })
 }
 
-function errorResponse(error) {
+function errorResponse(error, fallback = '转换失败：') {
   if (error && (error.name === 'AbortError' || error.code === 'ABORT_ERR')) {
     return new Response(null, { status: 499 })
   }
@@ -39,7 +41,7 @@ function errorResponse(error) {
   const code = error instanceof KgmaError ? error.code : 'INTERNAL_ERROR'
   const message = error instanceof KgmaError
     ? error.message
-    : '转换失败：' + (error && error.message ? error.message : '未知错误')
+    : fallback + (error && error.message ? error.message : '未知错误')
   return jsonResponse(status, { ok: false, error: { code, message } })
 }
 
@@ -87,6 +89,72 @@ async function saveToWorkspace(ctx, sessionId, result) {
   }
 }
 
+/** Save a successful conversion: chosen destination first, else the session workspace. */
+export async function saveConvertedFile(ctx, sessionId, result) {
+  const location = await readSaveLocation()
+  if (location.saveDirectory) {
+    if (!location.available) {
+      throw new KgmaError('SAVE_LOCATION_UNAVAILABLE', '已选择的保存位置不可用：' + location.saveDirectory + '。请点击「选择位置」重新选择。', 400)
+    }
+    const target = await saveMp3WithUniqueName(location.saveDirectory, result.fileName, result.mp3)
+    return { path: target, mode: 'custom' }
+  }
+  const target = await saveToWorkspace(ctx, sessionId, result)
+  return { path: target, mode: target ? 'workspace' : null }
+}
+
+/** Pick a folder through DSH's own directoryPicker seam, then persist it. */
+async function chooseSaveDirectory(ctx, signal) {
+  const picker = ctx.get('directoryPicker')
+  if (!picker || typeof picker.capability !== 'function') {
+    throw new KgmaError('DIRECTORY_PICKER_UNAVAILABLE', '当前 DSH 没有可用的系统目录选择器。请使用「手动输入」填写保存文件夹的绝对路径。', 503)
+  }
+  let capability
+  try { capability = picker.capability() } catch (error) {
+    throw new KgmaError('DIRECTORY_PICKER_FAILED', '无法取得目录选择器：' + (error && error.message ? error.message : '未知错误'), 500)
+  }
+  if (!capability || capability.kind !== 'native') {
+    throw new KgmaError('DIRECTORY_PICKER_BROWSE', '当前连接使用应用内目录选择器，插件还不能直接打开它。请使用「手动输入」填写保存文件夹的绝对路径。', 501)
+  }
+  try {
+    return await capability.pick(signal)
+  } catch (error) {
+    if (error && (error.name === 'AbortError' || error.code === 'ABORT_ERR')) throw error
+    throw new KgmaError('DIRECTORY_PICKER_FAILED', '无法打开系统文件夹选择窗口：' + (error && error.message ? error.message : '未知错误'), 500)
+  }
+}
+
+/** Host request handler for reading, choosing, setting, or clearing the save destination. */
+export function createSaveLocationHandler(ctx) {
+  return async function handleSaveLocation(request) {
+    try {
+      if (request.method === 'GET') {
+        return jsonResponse(200, { ok: true, ...(await readSaveLocation()) })
+      }
+      if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'GET, POST' } })
+      let body
+      try { body = await request.json() } catch {
+        throw new KgmaError('INVALID_JSON', '请求体不是有效的 JSON。', 400)
+      }
+      const action = body && body.action
+      if (action === 'choose') {
+        const chosen = await chooseSaveDirectory(ctx, request.signal)
+        if (chosen === null) return jsonResponse(200, { ok: true, cancelled: true, ...(await readSaveLocation()) })
+        return jsonResponse(200, { ok: true, cancelled: false, ...(await setSaveLocation(chosen)) })
+      }
+      if (action === 'set') {
+        return jsonResponse(200, { ok: true, ...(await setSaveLocation(body.directory)) })
+      }
+      if (action === 'clear') {
+        return jsonResponse(200, { ok: true, ...(await clearSaveLocation()) })
+      }
+      throw new KgmaError('INVALID_ACTION', '未知的保存位置操作。', 400)
+    } catch (error) {
+      return errorResponse(error, '保存位置操作失败：')
+    }
+  }
+}
+
 /** Create the Host request handler that backs the drag-and-drop UI. */
 export function createConvertHandler(ctx) {
   return async function handleConvert(request) {
@@ -106,7 +174,7 @@ export function createConvertHandler(ctx) {
       const body = await readBodyLimited(request.body, limit)
       if (body.length === 0) throw new KgmaError('EMPTY_FILE', '收到的文件是空的。', 400)
       const result = await convertKugouToMp3(body, { name: rawName, signal: request.signal })
-      const savedPath = await saveToWorkspace(ctx, sessionId, result)
+      const saved = await saveConvertedFile(ctx, sessionId, result)
       const meta = {
         ok: true,
         fileName: result.fileName,
@@ -114,7 +182,8 @@ export function createConvertHandler(ctx) {
         sourceFormat: result.sourceFormat,
         sourceVersion: result.sourceVersion,
         transcoded: result.transcoded,
-        savedPath,
+        savedPath: saved.path,
+        saveMode: saved.mode,
       }
       const safeName = result.fileName.replace(/[\r\n"]/g, '_')
       return new Response(result.mp3, {
@@ -158,6 +227,14 @@ export function apply(ctx) {
     fetch: handleConvert,
   }), 'kgma-to-mp3: authenticated convert route')
 
+  const handleSaveLocation = createSaveLocationHandler(ctx)
+  ctx.effect(() => ctx.connection.fetch.register({
+    path: SAVE_LOCATION_ROUTE,
+    methods: ['GET', 'POST'],
+    requestBody: 'buffered',
+    fetch: handleSaveLocation,
+  }), 'kgma-to-mp3: authenticated save location route')
+
   const outputSchema = {
     type: 'object',
     additionalProperties: false,
@@ -176,12 +253,12 @@ export function apply(ctx) {
   const tool = defineTool({
     name: 'kgma_to_mp3',
     description: '把本地酷狗加密音频（.kgma/.kgm/.kgg）离线转换为 MP3。' +
-      '当用户给出这类文件的本地路径或要求把酷狗加密歌曲转成 MP3 时调用。' +
+      '当用户给出这类文件的本地路径或要求把酷狗加密歌曲转成 MP3 时调用。' + '省略 output_path 时会优先使用插件里设置的保存位置；否则输出到输入文件旁边。' +
       '无损源会以 320 kbps CBR 最高质量转码；如果解密得到的本来就是 MP3 则原样保留，不重新编码。' +
       'v5/KGG 歌曲需要本机酷狗数据库中的 eKey，插件会自动读取。',
     parameters: {
       input_path: { type: 'string', required: true, description: '输入 KGMA/KGM/KGG 文件的本地路径。可以是相对当前会话工作目录的路径。' },
-      output_path: { type: 'string', description: '可选：输出 MP3 的本地路径。省略时写到输入文件旁边的同名 .mp3。' },
+      output_path: { type: 'string', description: '可选：输出 MP3 的本地路径。省略时：若设置了保存位置，写到该位置的同名 .mp3；否则写到输入文件旁边。' },
       overwrite: { type: 'boolean', description: '输出文件已存在时是否覆盖，默认 false。' },
     },
     output: {
@@ -203,7 +280,25 @@ export function apply(ctx) {
       }
 
       const result = await convertKugouToMp3(data, { name: path.basename(inputPath), signal: exec.signal })
-      const target = args.output_path ? path.resolve(String(args.output_path)) : siblingMp3Path(inputPath, path)
+      let target
+      if (args.output_path) {
+        target = path.resolve(String(args.output_path))
+      } else {
+        const location = await readSaveLocation()
+        if (location.saveDirectory) {
+          if (!location.available) {
+            throw new KgmaError('SAVE_LOCATION_UNAVAILABLE', '已选择的保存位置不可用：' + location.saveDirectory + '。请点击「选择位置」重新选择。', 400)
+          }
+          const name = mp3FileName(path.basename(inputPath))
+          if (args.overwrite) {
+            target = path.join(location.saveDirectory, name)
+          } else {
+            target = await nextAvailableMp3Path(location.saveDirectory, name)
+          }
+        } else {
+          target = siblingMp3Path(inputPath, path)
+        }
+      }
       if (path.resolve(target).toLowerCase() === path.resolve(inputPath).toLowerCase()) {
         throw new Error('输出路径不能与输入文件相同。')
       }

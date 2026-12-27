@@ -1,7 +1,7 @@
 {
   "name": "dsh-kgma-to-mp3",
-  "version": "1.0.0",
-  "description": "在 DSH 中把酷狗 KGMA 拖入即转成 320 kbps MP3，支持本地 eKey 解密的 KGG v5。",
+  "version": "1.1.0",
+  "description": "在 DSH 中把酷狗 KGMA 拖入即转成 320 kbps MP3，可固定保存位置，支持本地 eKey 解密的 KGG v5。",
   "type": "module",
   "license": "MIT",
   "engines": {

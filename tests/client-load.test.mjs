@@ -18,4 +18,6 @@ plugin.apply({ slots: { inject(k, cb) { key = k; cb() }, register(o, c) { option
 assert.equal(key, 'conversation.composer.dock')
 assert.equal(options.id, 'kgma-to-mp3')
 assert.equal(typeof component, 'function')
-console.log('client module id, slot injection, registration OK', options)
+const tree = component({ sessionId: 'test-session' })
+assert.equal(JSON.stringify(tree).includes('保存位置'), true)
+console.log('client module id, slot injection, registration, save-location UI render OK', options)
