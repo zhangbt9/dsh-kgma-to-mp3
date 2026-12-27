@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "KGMA 转 MP3",
+    "description": "把酷狗 .kgma（也支持 .kgm、.kgg）文件拖到已打开的对话窗口任意位置，插件会在本机自动解密并转成最高质量 320 kbps CBR MP3，完成后自动下载，同时在当前工作区的 kgma-mp3/ 保存一份。支持 KGMA v3 与使用本机 eKey 的 KGG v5（需已安装酷狗）；保留歌曲标签与内嵌封面，解密后原本就是 MP3 的不再重新编码。Windows x64 自带 FFmpeg，其他系统需 PATH 中有 ffmpeg。文件不会离开本机。"
+  }
+}

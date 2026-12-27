@@ -1,0 +1,66 @@
+{
+  "name": "dsh-kgma-to-mp3",
+  "version": "1.0.0",
+  "description": "在 DSH 中把酷狗 KGMA 拖入即转成 320 kbps MP3，支持本地 eKey 解密的 KGG v5。",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=22.13.0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "bin",
+    "locale",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "tests"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.4 <0.4.0"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "kugou",
+    "kgma",
+    "kgg",
+    "mp3"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhangbt9/dsh-kgma-to-mp3.git"
+  },
+  "homepage": "https://github.com/zhangbt9/dsh-kgma-to-mp3#readme",
+  "bugs": {
+    "url": "https://github.com/zhangbt9/dsh-kgma-to-mp3/issues"
+  },
+  "scripts": {
+    "test": "node tests/naming.test.mjs && node tests/client-load.test.mjs && node tests/handler.test.mjs",
+    "check": "node --check index.js && node --check client.js"
+  }
+}

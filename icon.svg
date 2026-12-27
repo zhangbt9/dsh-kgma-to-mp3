@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="kgmaMp3Disc" x1="8" y1="4" x2="28" y2="25" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#58B1E8"/>
+      <stop offset="1" stop-color="#245BC6"/>
+    </linearGradient>
+    <mask id="kgmaMp3Hole">
+      <rect width="36" height="36" fill="#fff"/>
+      <circle cx="18" cy="14" r="3.15" fill="#000"/>
+    </mask>
+  </defs>
+  <circle cx="18" cy="14" r="10.4" fill="url(#kgmaMp3Disc)" mask="url(#kgmaMp3Hole)"/>
+  <path d="M18 18.2v13.1M13.1 26.6 18 31.5l4.9-4.9" stroke="#1B55B0" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 18.2v13.1M13.1 26.6 18 31.5l4.9-4.9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

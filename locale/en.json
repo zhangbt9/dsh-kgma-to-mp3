@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "KGMA to MP3",
+    "description": "Drag one or more KuGou .kgma/.kgm/.kgg files anywhere into an open conversation. The plugin decrypts them locally, converts lossless audio to maximum-quality 320 kbps CBR MP3, starts the browser download, and saves a copy under the session workspace at kgma-mp3/. Tags and embedded cover art are kept when present. KGMA v3 and KGG v5 (with a local KuGou eKey from KGMusicV3.db) are supported. Windows x64 bundles FFmpeg; other systems need ffmpeg in PATH. Files never leave this machine."
+  }
+}
