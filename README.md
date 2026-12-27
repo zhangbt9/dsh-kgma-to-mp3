@@ -4,9 +4,14 @@ DeepSeek Harness（DSH）插件：把酷狗加密音频 `.kgma`（也支持 `.kg
 
 插件附带 Windows x64 FFmpeg 和纯 WASM 酷狗解密器，装好后无需另行安装 ffmpeg、Python 或 Node 包。
 
+## 安装
+
+- npm（推荐）：在 DSH 插件页安装，或执行 `dsh plugin --profile <你的 profile> add dsh-kgma-to-mp3`。包页：https://www.npmjs.com/package/dsh-kgma-to-mp3
+- 本地目录：在 DSH 的 **Plugins → Add plugin** 中选择 `dsh-kgma-to-mp3` 目录；也可以解压 `dsh-kgma-to-mp3-1.0.0.zip` 后选择解压出的目录。
+
 ## 使用
 
-1. 解压分发包后，在 DSH 的 **Plugins → Add plugin** 中选择 `dsh-kgma-to-mp3` 目录（也可直接选择当前工作区里的本目录），确认 **KGMA 转 MP3** 已启用。
+1. 确认 **KGMA 转 MP3** 插件已启用。
 2. 打开任意已有对话，把 `.kgma` 文件从资源管理器拖到对话窗口**任意位置**。输入框下方的 `拖入 KGMA 即可转 MP3` 提示出现时表示插件就绪。
 3. 转换时显示上传进度与「正在解密并转码为 MP3」；完成后会自动下载 MP3，并显示来源格式、文件大小及「再次下载」按钮。
 4. 也可以点击输入框下方的提示选择文件；转换过程中可点该任务的 × 取消，失败的任务可点「重试」，提示会一直保留，方便继续添加文件。一次拖入多个文件会逐个处理。
